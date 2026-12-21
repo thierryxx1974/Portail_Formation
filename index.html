@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- saved from url=(0109)file:///C:/Users/beefthde/Downloads/Images_WhatsApp/Portail_McBride_Encodage_Formation_2_corrig%C3%A9-v3.html -->
+<!-- saved from url=(0107)file:///C:/Users/beefthde/Downloads/Images_WhatsApp/Portail_McBride_Encodage_Formation_SP_Signature_OK.html -->
 <html lang="fr"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Portail McBride — Encodage Formation</title>
     <!-- Bibliothèques optionnelles : si bloquées par SharePoint/CSP, le mode impression propre prend automatiquement le relais -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+    <script src="file:///C:/Users/beefthde/Downloads/Images_WhatsApp/Portail%20McBride%20%E2%80%94%20Encodage%20Formation_SP_files/xlsx.full.min.js.download" defer=""></script>
+    <script src="file:///C:/Users/beefthde/Downloads/Images_WhatsApp/Portail%20McBride%20%E2%80%94%20Encodage%20Formation_SP_files/html2pdf.bundle.min.js.download" defer=""></script>
     <style>
         * { box-sizing: border-box; }
         html, body {
@@ -553,7 +553,7 @@
 <div class="modal no-print" id="d_modal-sig" data-html2canvas-ignore="true">
     <div class="modal-content">
         <h3 id="d_sig-modal-title">Signature</h3>
-        <canvas id="d_sigCanvas" width="380" height="180"></canvas>
+        <canvas id="d_sigCanvas" width="380" height="180" style="touch-action: none;"></canvas>
         <div class="modal-buttons">
             <button class="btn btn-primary" onclick="clearCanvas()">Effacer</button>
             <button class="btn btn-success" onclick="saveSignature()">Valider</button>
@@ -1108,29 +1108,54 @@
     let currentSigTarget = '';
     const canvas = document.getElementById('d_sigCanvas');
     const ctx = canvas.getContext('2d');
+    ctx.strokeStyle = '#1c3d5a';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    canvas.style.touchAction = 'none';
     let drawing = false;
+    let dosingHasDrawn = false;
+
+    function getDosingSigPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / (rect.width || 1);
+        const scaleY = canvas.height / (rect.height || 1);
+        let cx = e.clientX, cy = e.clientY;
+        if (e.touches && e.touches.length > 0) {
+            cx = e.touches[0].clientX;
+            cy = e.touches[0].clientY;
+        } else if (e.changedTouches && e.changedTouches.length > 0) {
+            cx = e.changedTouches[0].clientX;
+            cy = e.changedTouches[0].clientY;
+        }
+        return { x: (cx - rect.left) * scaleX, y: (cy - rect.top) * scaleY };
+    }
 
     canvas.addEventListener('mousedown', startDrawing);
     canvas.addEventListener('mousemove', draw);
-    canvas.addEventListener('mouseup', stopDrawing);
-    canvas.addEventListener('mouseleave', stopDrawing);
+    window.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('touchstart', function(e) { e.preventDefault(); startDrawing(e); }, { passive: false });
+    canvas.addEventListener('touchmove', function(e) { e.preventDefault(); draw(e); }, { passive: false });
+    window.addEventListener('touchend', stopDrawing);
 
     function startDrawing(e) {
         drawing = true;
+        dosingHasDrawn = true;
         ctx.beginPath();
-        const rect = canvas.getBoundingClientRect();
-        ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+        const p = getDosingSigPos(e);
+        ctx.moveTo(p.x, p.y);
     }
     function draw(e) {
         if(!drawing) return;
-        const rect = canvas.getBoundingClientRect();
-        ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+        const p = getDosingSigPos(e);
+        ctx.lineTo(p.x, p.y);
         ctx.stroke();
     }
     function stopDrawing() { drawing = false; }
 
     function clearCanvas() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        dosingHasDrawn = false;
     }
 
     function openSigModal(target) {
@@ -1143,12 +1168,17 @@
 
     function closeModal() {
         document.getElementById('d_modal-sig').style.display = 'none';
+        drawing = false;
     }
 
     function saveSignature() {
+        if (!dosingHasDrawn) {
+            alert("Veuillez tracer une signature avant de valider.");
+            return;
+        }
         const dataUrl = canvas.toDataURL('image/png');
         const targetId = currentSigTarget === 'op' ? 'd_sig-preview-op' : 'd_sig-preview-form';
-        document.getElementById(targetId).innerHTML = '<img src="' + dataUrl + '">';
+        document.getElementById(targetId).innerHTML = '<img src="' + dataUrl + '" alt="Signature">';
         if(currentSigTarget === 'op') {
             let opName = document.getElementById('d_opSelect').value || "Opérateur";
             document.getElementById('d_sigOpTitle').textContent = "Signature Opérateur : " + opName;
